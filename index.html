@@ -420,7 +420,7 @@
 
   <div class="topbar">
     <div><strong>A Practitioner’s Guide · Agentic Systems</strong></div>
-    <div>15 min read · 11 Illustrated Diagrams</div>
+    <div>15 min read · 11 Diagrams &amp; 4 Animated Walkthroughs</div>
   </div>
 
   <article>
@@ -608,6 +608,13 @@ async def hydrate_working_scratchpad(turn_ctx):
     turn_ctx.state["temp:remaining_credits"] = live_quota
     turn_ctx.state["temp:cluster_headroom_pct"] = cluster_headroom</code></pre>
 
+    <figure class="wide-figure">
+      <img src="assets/gifs/gif_01_no_hoarding_firewall.gif" alt="Slow step-by-step animated comparison of a Naive Hoarder agent memorizing Monday's 18,500 credits and crashing Wednesday's build versus Layer 2 reading live 2,500 credits into a temporary scratchpad, blocking the launch, and auto-shredding to empty." />
+      <figcaption>
+        <strong>Animated Walkthrough 1 — The No-Hoarding Firewall in Slow Motion:</strong> Watch step by step why memorizing Monday’s live credits triggers Wednesday’s build failure—while Layer 2 fetches fresh truth into a temporary scratchpad and shreds it to <code>{}</code> the instant the reply is sent.
+      </figcaption>
+    </figure>
+
     <hr class="section-dots" />
 
     <!-- ================================================================== -->
@@ -727,6 +734,13 @@ BEGIN TRANSACTION;
   VALUES ('catalog:policies', $subject, $predicate, $new_val, $effective_ts, NULL, NOW(), $vec::vector);
 COMMIT;</code></pre>
 
+    <figure class="wide-figure">
+      <img src="assets/gifs/gif_02_episodic_and_bitemporal.gif" alt="Slow step-by-step animated walkthrough showing Layer 4 mutating incident:402 in place from Open to Mitigated to Resolved across one canonical row, paired with Layer 5 atomically closing the $29/month Pro Plan rule and opening $24/month so both live queries and August invoice audits stay accurate." />
+      <figcaption>
+        <strong>Animated Walkthrough 2 — Updating Incidents In Place vs. Date-Stamping Rules:</strong> Side-by-side lifecycle trace of Layer 4 (mutating <code>incident:402</code> in place across one canonical row) and Layer 5 (closing <code>$29/mo</code> and opening <code>$24/mo</code> atomically so both live answers and historical invoice audits stay 100% accurate).
+      </figcaption>
+    </figure>
+
     <hr class="section-dots" />
 
     <!-- ================================================================== -->
@@ -815,6 +829,13 @@ UPDATE memory_watermarks
       If your memory router treats untrusted third-party prose with the same write privileges as authenticated user settings, a single public comment permanently hijacks future agent sessions. Enforce strict <strong>Source Provenance Tagging</strong>: untrusted external text can be quoted inside an episodic ticket summary as quarantined evidence, but <strong>only authenticated first-party actions and verified sessions</strong> may mutate Layer 3 profiles, Layer 5 rulebooks, or Layer 6 playbooks.
     </p>
 
+    <figure class="wide-figure">
+      <img src="assets/gifs/gif_03_router_watermark_and_poisoning.gif" alt="Slow step-by-step animated walkthrough of the Memory Event Router filtering 240 noisy heartbeats, accepting a fresh 09:00:04 Tokyo settings update, fencing a late out-of-order 09:00:01 Virginia packet, and redacting and quarantining an untrusted external poisoning comment." />
+      <figcaption>
+        <strong>Animated Walkthrough 3 — Inside the Memory Event Router:</strong> Step-by-step look at how one stateless router drops 98% of telemetry noise, fences delayed out-of-order packets with commit-timestamp watermarks, and redacts &amp; quarantines untrusted external poisoning attempts.
+      </figcaption>
+    </figure>
+
     <hr class="section-dots" />
 
     <!-- ================================================================== -->
@@ -849,6 +870,13 @@ UPDATE memory_watermarks
     <p>
       Abstract diagrams are easy to nod along with; real systems earn trust when you trace exact timestamps across a messy night. Here is how all six governed memory layers coordinate during a live multi-surface incident—with zero stale-state hallucinations:
     </p>
+
+    <figure class="wide-figure">
+      <img src="assets/gifs/gif_04_2am_incident_all_6_layers.gif" alt="Slow step-by-step 6-layer grid animation tracing a 2:14 AM production outage: Layer 4 opens incident:402, Layer 2 reads live headroom and auto-shreds, Layers 3 and 5 confirm Tokyo preference and active failover rule, Layer 1 shares and auto-expires a 15-minute mobile passkey, Layer 4 resolves incident:402 in place, and Layer 6 promotes Playbook v2.4 after 500 sandbox replay cases." />
+      <figcaption>
+        <strong>Animated Walkthrough 4 — All Six Memory Layers Firing Across a 2:14 AM Outage:</strong> Watch each specialized memory layer light up in sequence across silent database alerts, live headroom checks, mobile passkey expiry, clean incident closure, and Friday’s offline sandbox-gated playbook promotion.
+      </figcaption>
+    </figure>
 
     <ul>
       <li><strong>02:14:02 UTC — Silent Failure Fires (Zero Chat Involved):</strong> A regional connection pool saturates in Frankfurt and triggers an automated canary rollback. A column-selective change stream on <code>incident_cases</code> emits one compact mutation (ignoring thousands of noisy heartbeat rows). Within 340 milliseconds, the Memory Event Router validates the commit timestamp watermark, tokenizes private identifiers, and opens a single canonical <strong>Layer 4 Episodic Case Card</strong> keyed to <code>incident:402</code> (Status: <code>Detected</code>).</li>

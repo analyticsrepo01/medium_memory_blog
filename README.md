@@ -48,10 +48,23 @@ python3 -m demo.memory_router      # run from the repo root
 
 ## Read & Import the Full Illustrated Medium Article
 
-* **Live GitHub Pages Essay:** **[https://analyticsrepo01.github.io/medium_memory_blog/](https://analyticsrepo01.github.io/medium_memory_blog/)** *(15-minute practitioner's deep dive, 11 custom diagrams, 2:14 AM incident trace, latency budgets & observability checklist)*
+* **Live GitHub Pages Essay:** **[https://analyticsrepo01.github.io/medium_memory_blog/](https://analyticsrepo01.github.io/medium_memory_blog/)** *(15-minute practitioner's deep dive, 11 custom diagrams, 4 slow-paced animated walkthrough GIFs, 2:14 AM incident trace, latency budgets & observability checklist)*
 * **Companion Engineering Schemas & Router Blueprints:** [`examples/reference_blueprints.md`](examples/reference_blueprints.md)
 
 ![Why Chat-Only AI Agents Miss 91% of Silent State Changes](assets/images/visual_01_blindspot_hook.png)
+
+---
+
+## Slow-Paced Animated Walkthroughs (Step-by-Step)
+
+1. **Layer 2 — The No-Hoarding Firewall vs. Naive Hoarding** *(~19s loop, ~2.8s per step)*
+   ![Layer 2 No-Hoarding Firewall Animated Walkthrough](assets/gifs/gif_01_no_hoarding_firewall.gif)
+2. **Layers 4 & 5 — In-Place Episodic Case Upsert + Atomic Bi-Temporal Swap** *(~19s loop, ~2.9s per step)*
+   ![Layers 4 and 5 Upsert and Bi-Temporal Swap Animated Walkthrough](assets/gifs/gif_02_episodic_and_bitemporal.gif)
+3. **Memory Event Router — Noise Filter, Watermark Fence & Poisoning Quarantine** *(~19s loop, ~2.8s per step)*
+   ![Memory Event Router Safeguards Animated Walkthrough](assets/gifs/gif_03_router_watermark_and_poisoning.gif)
+4. **End-to-End 2:14 AM Outage — All Six Memory Layers Working Together** *(~22s loop, ~2.9s per step)*
+   ![All 6 Memory Layers 2:14 AM Incident Animated Walkthrough](assets/gifs/gif_04_2am_incident_all_6_layers.gif)
 
 ---
 
