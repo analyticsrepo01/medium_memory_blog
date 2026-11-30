@@ -1,6 +1,6 @@
 # Memory Is Not Storage — It Is Lifecycle Governance: The 6 Layers of Agentic Memory
 
-> **A Principal Architect's visual guide to why million-token agents still fail on multi-day workflows—and how splitting cognition into two self-destructing layers, four governed durable layers, and silent state-transition streams drops stale-state errors from 41.8% to 0.3%.**
+> **A practitioner's visual guide to why million-token agents still fail on multi-day workflows—and how splitting cognition into two self-destructing layers, four governed durable layers, and silent state-transition streams drops stale-state errors from 41.8% to 0.3%.**
 
 In serious autonomous environments—grid balancing, clinical decision support, automated incident response, global logistics, and multi-surface SaaS workspaces—two physical laws govern reality:
 
@@ -15,7 +15,7 @@ This repository hosts the **full Medium-ready illustrated article ([`index.html`
 
 ## Read & Import the Full Illustrated Article
 
-* **Medium-Ready Illustrated Essay:** [`index.html`](index.html) *(15-minute Principal Architect deep dive, 11 custom diagrams, governance matrix, and minimal surgical code)*
+* **Medium-Ready Illustrated Essay:** [`index.html`](index.html) *(15-minute practitioner's guide, 11 custom diagrams, governance matrix, and minimal surgical code)*
 * **Companion Engineering Schemas & Router Blueprints:** [`examples/reference_blueprints.md`](examples/reference_blueprints.md)
 
 ### 1-Click Import to Medium (via GitHub Pages)
