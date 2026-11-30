@@ -1,5 +1,7 @@
 # Memory Is Not Storage — It Is Lifecycle Governance: The 6 Layers of Agentic Memory
 
+[![tests](https://github.com/analyticsrepo01/medium_memory_blog/actions/workflows/tests.yml/badge.svg)](https://github.com/analyticsrepo01/medium_memory_blog/actions/workflows/tests.yml)
+
 > **Runnable 6-Layer Memory Router + Illustrated Jupyter Walkthrough + Automated Test Suite + Medium Visual Guide** — showing why million-token agents still fail on multi-day workflows and how splitting cognition into two volatile workspaces, four governed durable layers, and silent state-transition streams eliminates stale-state contradictions.
 
 In serious autonomous environments—cloud infrastructure ops, grid balancing, clinical decision support, automated incident response, global logistics, and multi-surface SaaS workspaces—two physical laws govern reality:
@@ -14,23 +16,26 @@ In serious autonomous environments—cloud infrastructure ops, grid balancing, c
 This repository includes a **zero-external-dependency Python + SQLite implementation** of all 6 memory layers running on a realistic CloudOps use case (**NovaOps — Multi-Region Compute & Incident Copilot**):
 
 * **Interactive Illustrated Notebook (Pre-Executed):** [`demo/six_layers_memory_demo.ipynb`](demo/six_layers_memory_demo.ipynb)
-* **Core 6-Layer Memory Router & Benchmark:** [`demo/memory_router.py`](demo/memory_router.py)
+* **Core 6-Layer Memory Router & Scenario Harness:** [`demo/memory_router.py`](demo/memory_router.py)
 * **Automated Invariant Test Suite (12 tests):** [`demo/test_memory_router.py`](demo/test_memory_router.py)
 
 ![NovaOps 6-Layer Memory Router Workflow](demo/assets/demo_01_novaops_usecase_map.png)
 
-![Live 12-Scenario Benchmark Results](demo/assets/demo_02_live_benchmark_results.png)
+![Results on 12 Scripted Failure-Mode Scenarios](demo/assets/demo_02_live_benchmark_results.png)
+
+> **How to read the scenario results:** the chat-only and hoard-everything baselines are *scripted* to return the answer each design would typically give (for example, a chat-only agent never sees a silent web-settings change). The scores show **which failure modes each architecture covers**, not measured LLM accuracy. The six-layer agent's answers come from the real router and stores in `demo/memory_router.py`, and the 12 tests check its invariants.
 
 ### Run Locally in 10 Seconds (Python 3 stdlib + SQLite + pytest)
 
 ```bash
 git clone https://github.com/analyticsrepo01/medium_memory_blog.git
 cd medium_memory_blog
+pip install pytest                 # the demo itself is stdlib + SQLite only
 pytest -v demo/test_memory_router.py
-python3 -m demo.memory_router
+python3 -m demo.memory_router      # run from the repo root
 ```
 
-**What the live 12-scenario *NovaOps* demo verifies:**
+**What the 12 scripted *NovaOps* scenarios verify:**
 * **Layer 1 (Short-Term Session State):** Mobile passkey approval appears across surfaces in `<1ms` and **auto-expires** after its 15-minute countdown.
 * **Layer 2 (Zero-Retention Scratchpad & No-Hoarding Firewall):** Reads live compute credits (`18,500 → 2,500`) and cluster headroom (`40% → 6%`) per turn into `temp:` keys and **shreds them immediately** after replying.
 * **Layer 3 (Dual-Path Profile Merger + Trust Boundary):** Supersedes `Virginia → Tokyo` from silent web settings clicks while archiving revision history, fences delayed out-of-order packets with commit-timestamp watermarks, and **quarantines untrusted external comments** attempting indirect memory poisoning.
@@ -43,7 +48,7 @@ python3 -m demo.memory_router
 
 ## Read & Import the Full Illustrated Medium Article
 
-* **Live GitHub Pages Essay:** **[https://analyticsrepo01.github.io/medium_memory_blog/](https://analyticsrepo01.github.io/medium_memory_blog/)** *(15-minute Principal Architect deep dive, 11 custom diagrams, 2:14 AM incident trace, latency budgets & observability checklist)*
+* **Live GitHub Pages Essay:** **[https://analyticsrepo01.github.io/medium_memory_blog/](https://analyticsrepo01.github.io/medium_memory_blog/)** *(15-minute practitioner's deep dive, 11 custom diagrams, 2:14 AM incident trace, latency budgets & observability checklist)*
 * **Companion Engineering Schemas & Router Blueprints:** [`examples/reference_blueprints.md`](examples/reference_blueprints.md)
 
 ![Why Chat-Only AI Agents Miss 91% of Silent State Changes](assets/images/visual_01_blindspot_hook.png)

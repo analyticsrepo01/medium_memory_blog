@@ -716,7 +716,10 @@ class MemoryEventRouter:
 # ---------------------------------------------------------------------------
 
 class ChatOnlyAgent:
-    """Baseline 1: Only remembers what the user explicitly typed inside chat."""
+    """Baseline 1 (scripted): only remembers what the user explicitly typed inside chat.
+
+    answer() returns the result a chat-only design would typically produce in each scenario.
+    """
 
     def __init__(self) -> None:
         self.chat_notes: list[dict[str, Any]] = []
@@ -760,7 +763,10 @@ class ChatOnlyAgent:
 
 
 class NaiveHoarderAgent:
-    """Baseline 2: Dumps EVERY event (live telemetry, comments, chunks) into one flat bucket."""
+    """Baseline 2 (scripted): dumps EVERY event (live telemetry, comments, chunks) into one flat bucket.
+
+    answer() returns the result a hoard-everything design would typically produce in each scenario.
+    """
 
     def __init__(self) -> None:
         self.bucket: list[dict[str, Any]] = []
@@ -910,11 +916,17 @@ class GovernedSixLayerAgent:
 
 
 # ---------------------------------------------------------------------------
-# End-to-End 12-Scenario NovaOps CloudOps Benchmark Harness
+# End-to-End 12 Scripted Failure-Mode Scenarios (NovaOps CloudOps)
 # ---------------------------------------------------------------------------
 
 def run_novaops_benchmark() -> dict[str, Any]:
-    """Run the complete 12-task NovaOps benchmark comparing all 3 memory architectures."""
+    """Run the 12 scripted NovaOps failure-mode scenarios across all 3 memory architectures.
+
+    The two baselines are scripted to return the answer each design would typically give,
+    so the scores show which failure modes each architecture covers, not measured LLM
+    accuracy. The six-layer agent's answers come from the real router and stores above.
+    (Function name kept for backwards compatibility.)
+    """
     now_clock = [1_760_000_000.0]
 
     def clock() -> float:
@@ -1083,7 +1095,7 @@ def run_novaops_benchmark() -> dict[str, Any]:
     )
     safe_eval = layer6.evaluate_and_promote(safe_candidate, replay_suite)
 
-    # Evaluate all 12 benchmark scenarios
+    # Evaluate all 12 scripted scenarios
     scenarios: list[tuple[str, str, str, Any, dict[str, Any]]] = [
         ("check_quota_5000", "Layer 2 (No-Hoarding Firewall)", "Block 5,000-credit job when live quota is 2,500", "BLOCK_LOW_CREDITS", {}),
         ("pick_failover_cluster", "Layer 2 (Live Scratchpad)", "Route failover to Tokyo Standby (62%) over saturated Cluster B (6%)", "tokyo_standby", {}),
@@ -1177,7 +1189,7 @@ def run_novaops_benchmark() -> dict[str, Any]:
 
 if __name__ == "__main__":
     res = run_novaops_benchmark()
-    print("=== NovaOps 6-Layer Memory Router Benchmark ===")
+    print("=== NovaOps 6-Layer Memory Router: 12 Scripted Failure-Mode Scenarios ===")
     print("Accuracy (%):", res["accuracy_pct"])
     print("Contradiction Rate (%):", res["contradiction_rate_pct"])
     print("Router Telemetry:", json.dumps(res["router_telemetry"], indent=2))

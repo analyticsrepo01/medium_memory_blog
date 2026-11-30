@@ -1,4 +1,4 @@
-"""Runnable 6-Layer Agentic Memory Router & NovaOps Benchmark Demo."""
+"""Runnable 6-Layer Agentic Memory Router & NovaOps Scripted-Scenario Demo."""
 
 from .memory_router import (
     AppMutationEvent,
