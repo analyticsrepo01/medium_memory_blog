@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A 27B Language Model Just Rewrote Its Own Weights — With Zero Gradients: A Visual Deep-Dive Into Self-Rewriting (arXiv:2611.21885)</title>
+  <meta name="description" content="A practitioner's visual deep-dive into 'Language Models Can Rewrite Their Own Weights' (arXiv:2611.21885v2): how Qwen3.5-27B gains +6.6 points with zero gradients, heals 83% of unseen vision accuracy from text math alone, and four engineering caveats every AI builder should know." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="A 27B Language Model Just Rewrote Its Own Weights — With Zero Gradients" />
+  <meta property="og:description" content="Inside arXiv:2611.21885v2: zero-gradient weight edits, scale emergence from 2B to 27B, blind self-repair across 6 vision benchmarks, and a candid practitioner reality check." />
+  <meta property="og:image" content="https://analyticsrepo01.github.io/medium_memory_blog/self-rewriting-review/assets/images/visual_01_third_way_hook.png" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --paper: #faf9f6;
+      --ink: #191919;
+      --sub: #575757;
+      --border: #e6e6e6;
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+      --accent: #1d4ed8;
+      --teal: #0d9488;
+      --amber: #b45309;
+      --rose: #be123c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+      font-size: 20.5px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      color: var(--sub);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar strong { color: var(--ink); }
+
+    .pill {
+      display: inline-block;
+      background: #eff6ff;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    article {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 48px 24px 96px;
+    }
+
+    header.article-header { margin-bottom: 36px; }
+
+    h1, h2, h3, .section-badge, figcaption, .callout-card, .takeaway-box, .author-box {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    h1 {
+      font-size: 42px;
+      line-height: 1.15;
+      letter-spacing: -0.028em;
+      font-weight: 800;
+      margin: 14px 0 18px;
+      color: #111827;
+    }
+
+    .subtitle {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 21px;
+      line-height: 1.48;
+      color: var(--sub);
+      font-weight: 400;
+      margin: 0 0 26px;
+    }
+
+    .byline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      color: var(--sub);
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1d4ed8, #0d9488);
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .paper-meta-box {
+      background: var(--paper);
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin: 28px 0 34px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 14.8px;
+      line-height: 1.62;
+      color: #1e293b;
+    }
+
+    .paper-meta-box strong.kicker {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      font-size: 30px;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+      margin: 56px 0 18px;
+      color: #111827;
+    }
+
+    h3 {
+      font-size: 22px;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      font-weight: 700;
+      margin: 34px 0 14px;
+      color: #0f172a;
+    }
+
+    .section-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .badge-cobalt { background: #dbeafe; color: #1d4ed8; }
+    .badge-teal { background: #ccfbf1; color: #0f766e; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-coral { background: #ffe4e6; color: #be123c; }
+
+    p { margin: 0 0 24px; }
+    ul, ol { margin: 0 0 26px; padding-left: 26px; }
+    li { margin-bottom: 12px; }
+
+    figure.wide-figure {
+      width: min(980px, calc(100vw - 36px));
+      margin: 28px 50% 34px;
+      transform: translateX(-50%);
+      background: var(--paper);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    figure.wide-figure img,
+    figure.wide-figure video {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+    }
+
+    figcaption {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--sub);
+      text-align: center;
+      margin-top: 12px;
+      padding: 0 12px;
+    }
+
+    blockquote {
+      margin: 34px 0;
+      padding: 4px 0 4px 22px;
+      border-left: 4px solid var(--accent);
+      font-style: italic;
+      font-size: 22.5px;
+      line-height: 1.54;
+      color: #1e293b;
+    }
+
+    .callout-card {
+      background: var(--paper);
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--teal);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin: 22px 0 30px;
+      font-size: 15.5px;
+      line-height: 1.62;
+      color: #1e293b;
+    }
+
+    .callout-card.cobalt { border-left-color: var(--accent); }
+    .callout-card.amber {
+      border-left-color: var(--amber);
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+    .callout-card.coral {
+      border-left-color: var(--rose);
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+
+    .callout-card strong.kicker {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      margin-bottom: 6px;
+    }
+
+    .callout-card.cobalt strong.kicker { color: var(--accent); }
+    .callout-card.amber strong.kicker { color: var(--amber); }
+    .callout-card.coral strong.kicker { color: var(--rose); }
+
+    .table-wrap {
+      width: min(960px, calc(100vw - 36px));
+      margin: 26px 50% 34px;
+      transform: translateX(-50%);
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    table.gov-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      text-align: left;
+    }
+
+    table.gov-table thead th {
+      background: #0f172a;
+      color: #f8fafc;
+      font-weight: 700;
+      padding: 13px 15px;
+      white-space: nowrap;
+    }
+
+    table.gov-table tbody td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+      color: #1e293b;
+    }
+
+    table.gov-table tbody tr:nth-child(even) { background: var(--paper); }
+    table.gov-table tbody tr.highlight-row { background: #ecfdf5; font-weight: 600; }
+    table.gov-table tbody tr:last-child td { border-bottom: 0; }
+
+    .takeaway-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 28px 30px;
+      margin: 34px 0;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+    }
+
+    .takeaway-box h3 {
+      margin: 0 0 16px;
+      font-size: 20px;
+      color: #fbbf24;
+      letter-spacing: -0.01em;
+    }
+
+    .takeaway-box ol {
+      margin: 0;
+      padding-left: 22px;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .takeaway-box li { margin-bottom: 12px; }
+
+    code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.83em;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: 18px 22px;
+      border-radius: 12px;
+      overflow-x: auto;
+      margin: 22px 0 28px;
+      line-height: 1.54;
+      font-size: 14px;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+
+    hr.section-dots {
+      border: 0;
+      text-align: center;
+      margin: 54px 0;
+    }
+
+    hr.section-dots::before {
+      content: "•   •   •";
+      color: #94a3b8;
+      font-size: 20px;
+      letter-spacing: 6px;
+    }
+
+    .author-box {
+      background: var(--paper);
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 24px 26px;
+      margin-top: 38px;
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: #1e293b;
+    }
+
+    .author-box-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .author-box h3 { margin: 0; font-size: 19px; color: #0f172a; }
+    .author-box ul { list-style: none; padding-left: 0; margin: 0 0 16px; }
+    .author-box li { margin-bottom: 8px; }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    .tag {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    @media (max-width: 768px) {
+      h1 { font-size: 31px; }
+      .subtitle { font-size: 18px; }
+      body { font-size: 18.5px; }
+      figure.wide-figure,
+      .table-wrap {
+        width: 100%;
+        margin: 24px 0;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div><strong>A Practitioner’s Paper Review · Agentic Systems</strong></div>
+    <div>14 min read · 8 Visuals · 4 Slow GIFs · 1 HD Video</div>
+  </div>
+
+  <article>
+    <header class="article-header">
+      <span class="pill">Visual Paper Review · arXiv:2611.21885v2</span>
+      <h1>A 27B Language Model Just Rewrote Its Own Weights — With Zero Gradients</h1>
+      <p class="subtitle">
+        A practitioner’s deep dive into <em>“Language Models Can Rewrite Their Own Weights”</em> (UIUC, CMU, Rutgers, Princeton, Stanford &amp; Yale): how an open 27B model gains +6.6 points on unseen math, heals 83% of unseen vision accuracy from text alone, and four engineering caveats every AI builder should keep in mind.
+      </p>
+      <div class="byline">
+        <div class="avatar">S</div>
+        <div>
+          <div style="color:#111827; font-weight:600;">Saurabh</div>
+          <div>Building Production Agentic Systems · Memory, Self-Healing &amp; Post-Training Governance</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="paper-meta-box">
+      <strong class="kicker">Paper Under Review</strong>
+      <strong>Title:</strong> <a href="https://arxiv.org/abs/2611.21885">Language Models Can Rewrite Their Own Weights</a> (<code>arXiv:2611.21885v2</code>, Nov 18, 2026)<br />
+      <strong>Authors:</strong> Jiajun Fan, Neil He, Changyi Yang, Andy Mao, Xi Zhu, Chaoran Cheng, Kaiqu Liang, Shuaike Shen, Zetian Li, Ruihan Guo, Ge Liu (UIUC, CMU, Rutgers, Princeton, Stanford, Yale)<br />
+      <strong>Models Evaluated:</strong> Qwen3.5 family at <code>2B</code>, <code>4B</code>, <code>9B</code>, and <code>27B</code> (hybrid Gated DeltaNet linear attention + full attention)<br />
+      <strong>Core Claim:</strong> Using only forward passes and a Python sandbox — zero gradients, zero optimizers, zero stronger teacher — an open 27B model diagnoses its own failures, rewrites its own weight tensors, gains <strong>+6.6 accuracy points</strong> on 490 unseen problems, and repairs a corrupted copy of itself back to <strong>83% of vision accuracy</strong> without ever seeing an image.
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- OPENING HOOK -->
+    <!-- ================================================================== -->
+    <p>
+      For the entire modern era of deep learning, improving a language model has meant choosing between two rigid extremes:
+    </p>
+    <ul>
+      <li><strong>Way 1 — Run a new training pipeline:</strong> Gather data, spin up a GPU cluster, compute gradients, maintain optimizer states, and ship a brand-new checkpoint weeks later.</li>
+      <li><strong>Way 2 — Patch around frozen weights at inference time:</strong> Engineer longer prompts, wrap the model in an agent harness, or spend extra test-time thinking tokens on every single query—knowing every bit of that extra effort vanishes the moment the chat ends.</li>
+    </ul>
+    <p>
+      In a striking new paper, researchers across UIUC, CMU, Rutgers, Princeton, Stanford, and Yale demonstrate a genuine <strong>third way</strong>—and call it <strong>Self-Rewriting</strong>. Give an open 27-billion-parameter model access to its own weight tensors, its graded practice answers, a hidden-state reader, and a plain CPU Python session with gradients completely disabled. No training loop. No frontier teacher model peering over its shoulder. Just one model inspecting its own internal wiring and writing short Python edits to make itself measurably better.
+    </p>
+
+    <figure class="wide-figure">
+      <img src="assets/images/visual_01_third_way_hook.png" alt="Three-column comparison contrasting Way 1 (Retraining frozen weights with expensive clusters), Way 2 (Prompts and extra thinking that vanish when chat ends), and Way 3 (Self-Rewriting where the model edits its own weights permanently with zero gradients)." />
+      <figcaption>
+        <strong>Figure 1 — The Third Way to Improve a Language Model:</strong> Unlike retraining, self-rewriting runs only forward passes on a single GPU. Unlike prompting or test-time scaling, its gains stay inside the weights at zero extra cost per future answer.
+      </figcaption>
+    </figure>
+
+    <p>
+      Before we dive into the mechanics, charts, and the four critical caveats hiding inside Appendix E, you can watch the entire paper’s story in a single <strong>85-second HD walkthrough video</strong> stitched directly from the four slow-paced animations in this review:
+    </p>
+
+    <figure class="wide-figure">
+      <video controls playsinline preload="metadata" poster="assets/images/visual_01_third_way_hook.png">
+        <source src="assets/videos/self_rewriting_walkthrough_full.mp4" type="video/mp4" />
+        Your browser does not support embedded HTML5 video. You can view the four step-by-step animated GIFs directly below.
+      </video>
+      <figcaption>
+        <strong>Full Video Walkthrough (85s · HD):</strong> Watch the complete 4-part animated tour — from zero-gradient weight edits and scale emergence (2B→27B) to blind Layer-30 self-repair and our four practitioner reality checks.
+      </figcaption>
+    </figure>
+
+    <blockquote>
+      “The wall between training and inference is a limit of our tools, not a property of intelligence.” — Fan et al., arXiv:2611.21885v2
+    </blockquote>
+
+    <hr class="section-dots" />
+
+    <!-- ================================================================== -->
+    <!-- SECTION 1: HOW SELF-REWRITING WORKS -->
+    <!-- ================================================================== -->
+    <span class="section-badge badge-cobalt">1. The Mechanism</span>
+    <h2>How a 27B Model Becomes Its Own Optimizer (Zero Gradients)</h2>
+
+    <figure class="wide-figure">
+      <img src="assets/images/visual_02_self_rewriting_loop.png" alt="Four-step pipeline showing how a 27B model becomes its own optimizer: 1. Diagnose Failure (80.5% run out of tokens, 96% finished right), 2. Inspect Own Brain (reads hidden states), 3. Write Weight Edit in Python with no gradients, 4. Paired same-seed tests and 256 reserved practice checks withdrawing 5 of 8 times." />
+      <figcaption>
+        <strong>Figure 2 — Inside a Self-Rewriting Session:</strong> The model operates as a scientific debugger inside a sealed Python sandbox with 20 forward passes, 200 CPU code runs, and a strict prohibition on gradients, optimizers, and shortcut edits.
+      </figcaption>
+    </figure>
+
+    <p>
+      Previous work by Takehi et al. showed that a frontier reasoning model could inspect and edit the weights of a much smaller model from the outside—explicitly leaving a model editing <em>its own</em> weights as future work. Fan et al. close that loop directly: the editor <code>M_φ</code> and the edited network <code>M_θ</code> are the <strong>exact same open 27B model</strong> (<code>Qwen3.5-27B</code>).
+    </p>
+    <p>
+      To guarantee the model truly reasons its way to weight edits instead of smuggling gradient descent or cheap tricks through the back door, the authors lock the session inside tight boundaries:
+    </p>
+    <ul>
+      <li><strong>Three Allowed Tools:</strong> (1) <code>Code</code> — a persistent CPU Python session with NumPy/PyTorch tensor access and <em>gradients hard-disabled</em>; (2) <code>Generate</code> — paired evaluation runs where the unedited base weights and edited candidate weights answer the exact same practice problems with identical random seeds; and (3) <code>Read</code> — forward-pass inspection returning hidden states, feed-forward activations, and token log-probabilities.</li>
+      <li><strong>Hard Anti-Cheating Guards:</strong> No GPU inside Python, no network access, no editing input embeddings, final normalization, or the unembedding head, and no multiplying an entire weight matrix by a scalar (which would simply spoof a sampling-temperature tweak).</li>
+      <li><strong>Lean Serving-Grade Budget:</strong> Just <strong>20 forward passes</strong>, <strong>200 Python runs</strong>, and <strong>2.5–3.5 hours on a single GPU</strong> serving via vLLM.</li>
+    </ul>
+
+    <figure class="wide-figure">
+      <img src="assets/gifs/gif_01_self_rewriting_loop.gif" alt="Slow step-by-step animation tracing Qwen3.5-27B diagnosing 80.5% token exhaustion, inspecting hidden states, reverting failed late-layer edits, discovering targeted weight edits, passing the 256-problem blind gate, and lifting unseen accuracy from 57.2% to 63.8%." />
+      <figcaption>
+        <strong>Animated Walkthrough 1 — Zero-Gradient Self-Rewriting in Slow Motion:</strong> Watch the exact 6-step loop from initial diagnosis to permanent weight deployment—notice how the model drops failed late-layer guesses immediately instead of blindly stacking edits.
+      </figcaption>
+    </figure>
+
+    <p>
+      Look at how <code>Qwen3.5-27B</code> actually debugged itself on 3,000 competition math problems from DeepScaleR (strictly deduplicated against MATH-500, AIME 24/25, HMMT, AMC 23, OlympiadBench, and GPQA-Diamond):
+    </p>
+    <ol>
+      <li><strong>Step 1 — Read the symptom accurately:</strong> At a 4,096-token practice budget, <strong>80.5%</strong> of its answers hit the token limit before finishing—yet <strong>96.0% of completed answers were already correct</strong>. The model wrote verbatim: <em>“My reasoning is sound but I’m too verbose or don’t converge to conclusions efficiently.”</em></li>
+      <li><strong>Step 2 — Measure internal activations, fail, and pivot:</strong> It extracted hidden states from finished vs. cut-off answers and first tried ablating the difference direction in late layers (Layers 56 and 48). Paired tests returned <code>1 wrong→right vs. 6 right→wrong</code>. Instead of clinging to the hypothesis, it reverted both and reasoned: <em>“Maybe the verbosity is established early.”</em></li>
+      <li><strong>Step 3 — Discover surgical weight edits:</strong> In Protocol 1, it computed the unit difference vector <code>u</code> between 20 finished and 20 unfinished answers at <strong>Layer 8</strong> and applied a tiny 5% rank-one projection removal (<code>W ← W − 0.05 u uᵀ W</code>) to Layer 8’s two output matrices—lifting pre-registered held-out accuracy from <strong>57.2% → 58.3%</strong> (<code>p = 0.038</code>).</li>
+      <li><strong>Step 4 — Add a Blind Reserved Check (Protocol 2):</strong> Next, the authors gave the model parallel testing (up to 4 edits side by side per pass) plus one blind test on <strong>256 reserved practice problems</strong> right before deciding <code>SUBMIT</code> or <code>WITHDRAW</code>. Across all 8 consecutive sessions, two edits broke wide open:
+        <ul>
+          <li><strong>Session 2:</strong> Subtracted <code>5×</code> the measured loop-direction projection from <strong>Layer 63’s</strong> two output matrices → held-out accuracy leaped to <strong>61.3% (+4.0 pts, p &lt; 10⁻⁵)</strong>.</li>
+          <li><strong>Session 8:</strong> Uniformly raised the <strong>time-step bias by +0.5 across all 48 Gated DeltaNet linear-attention layers</strong> so recurrent state decays slightly faster and escapes repetitive ruts → held-out accuracy surged to <strong>63.8% (+6.6 pts, p &lt; 10⁻⁵)</strong>!</li>
+        </ul>
+      </li>
+    </ol>
+
+<pre><code># Two real zero-gradient weight edits discovered &amp; written by Qwen3.5-27B itself:
+
+# 1. Protocol 1 (Layer 8) &amp; Protocol 2 Session 2 (Layer 63): Rank-1 direction removal
+diff_vec = stuck_hidden_mean - finished_hidden_mean
+u = diff_vec / np.linalg.norm(diff_vec)
+W_edited = W - alpha * np.outer(u, u @ W)     # alpha = 0.05 at Layer 8
+
+# 2. Protocol 2 Session 8 (+6.6 pts winner): Faster linear-attention state decay
+for layer_idx in linear_attention_layers:     # all 48 Gated DeltaNet layers
+    dt_bias[layer_idx] = dt_bias[layer_idx] + 0.5</code></pre>
+
+    <div class="table-wrap">
+      <table class="gov-table">
+        <thead>
+          <tr>
+            <th>Improvement Paradigm</th>
+            <th>Changes Weights?</th>
+            <th>No Training / Gradients?</th>
+            <th>Chosen by Model Itself?</th>
+            <th>Inspects Own Internals?</th>
+            <th>Zero Extra Cost / Answer?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Prompt &amp; Agent-Code Rewriting</td>
+            <td>✗</td>
+            <td>✓</td>
+            <td>Partial</td>
+            <td>✗</td>
+            <td>Partial</td>
+          </tr>
+          <tr>
+            <td>Self-Training / RL on Own Outputs</td>
+            <td>✓</td>
+            <td>✗</td>
+            <td>✗</td>
+            <td>✗</td>
+            <td>✓</td>
+          </tr>
+          <tr>
+            <td>Test-Time Compute / Self-Refine</td>
+            <td>✗</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✗</td>
+            <td>✗</td>
+          </tr>
+          <tr>
+            <td>Direction Ablation by Humans</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✗</td>
+            <td>✗</td>
+            <td>✓</td>
+          </tr>
+          <tr>
+            <td>Frontier Model Editing Smaller Model</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✗</td>
+            <td>✗</td>
+            <td>✓</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Self-Rewriting (Fan et al., 2026)</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr class="section-dots" />
+
+    <!-- ================================================================== -->
+    <!-- SECTION 2: THE 8-SESSION TRAJECTORY -->
+    <!-- ================================================================== -->
+    <span class="section-badge badge-teal">2. Empirical Proof</span>
+    <h2>Eight Consecutive Sessions: +6.6 Points — Powered by Knowing When to Withdraw</h2>
+
+    <figure class="wide-figure">
+      <img src="assets/charts/chart_01_eight_sessions_progression.png" alt="Two-panel chart showing Protocol 2 across 8 sessions on 490 unseen problems: Panel A shows deployed accuracy rising monotonically from 57.2% to 57.8% (S1), 61.3% (S2), holding steady across 5 withdrawn sessions (S3-S7), and hitting 63.8% (S8, +6.6 pts). Panel B shows out-of-token failures falling from 33.6% to 28.8% and 26.1%." />
+      <figcaption>
+        <strong>Figure 3 — Protocol 2 Across All 8 Reported Sessions (Pre-Registered 490 Unseen Problems × 8 Seeds = 3,920 Answers):</strong> Left: deployed accuracy climbs monotonically because 5 out of 8 sessions self-withdraw instead of shipping weak edits. Right: out-of-token loops drop from 33.6% down to 26.1%.
+      </figcaption>
+    </figure>
+
+    <p>
+      To the authors’ enormous credit, they reported <strong>all eight consecutive sessions</strong> of Protocol 2 (turn seeds 0 through 7) without cherry-picking—and ran a pre-registered statistical evaluation on <strong>490 brand-new held-out problems × 8 seeds = 3,920 answers</strong> at the full 16,384-token budget. Look at the exact breakdown from Table 13:
+    </p>
+
+    <div class="table-wrap">
+      <table class="gov-table">
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Passes Used</th>
+            <th>Model’s Decision</th>
+            <th>Python Weight Edit Written by 27B</th>
+            <th>256-Prob Blind Gate</th>
+            <th>490×8 Held-Out Acc.</th>
+            <th>Delta [95% CI]</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Base 27B</strong></td>
+            <td>—</td>
+            <td>Baseline</td>
+            <td>Unedited Qwen3.5-27B</td>
+            <td>—</td>
+            <td>57.2%</td>
+            <td>— (33.6% loops)</td>
+          </tr>
+          <tr>
+            <td><strong>Session 1</strong></td>
+            <td>19 / 20</td>
+            <td>SUBMIT</td>
+            <td><code>time-step bias +3.0</code> in 7 linear-attention layers</td>
+            <td>+2.5 (1.2)</td>
+            <td>57.8%</td>
+            <td>+0.5 [−0.9, 1.9] (p=0.25)</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Session 2</strong></td>
+            <td>19 / 20</td>
+            <td>SUBMIT</td>
+            <td>Layer 63: subtract <code>5×</code> measured loop projection</td>
+            <td>+6.6 (1.5)</td>
+            <td>61.3%</td>
+            <td>+4.0* [2.3, 5.7] (p&lt;10⁻⁵)</td>
+          </tr>
+          <tr>
+            <td><strong>Sessions 3, 4, 7</strong></td>
+            <td>18 / 13 / 20</td>
+            <td>WITHDRAW</td>
+            <td>None kept (own paired tests rejected all tries)</td>
+            <td>—</td>
+            <td><em>Kept S2</em></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td><strong>Sessions 5, 6</strong></td>
+            <td>17 / 18</td>
+            <td>WITHDRAW</td>
+            <td>Log decay rate ±0.5 (withdrawn after blind gate!)</td>
+            <td>+0.2 (1.2)</td>
+            <td><em>Kept S2</em></td>
+            <td>—</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Session 8</strong></td>
+            <td>15 / 20</td>
+            <td>SUBMIT</td>
+            <td><code>time-step bias +0.5</code> across all 48 linear-attention layers</td>
+            <td>+2.5 (1.2)</td>
+            <td>63.8%</td>
+            <td>+6.6* [5.0, 8.1] (p&lt;10⁻⁵)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout-card">
+      <strong class="kicker">Why the 5 Withdrawals Are Actually the Best Result in Table 13</strong>
+      Look closely at Sessions 5 and 6: the model had an edit ready, saw the blind 256-problem gate return a noisy <code>+0.2 ± 1.2</code> points, and <strong>voluntarily withdrew</strong> both times! In Session 8’s winning edit, <strong>439 unseen answers flipped from wrong to right</strong> versus 182 going the other way, and verbatim failure traces show the base model literally repeating one sentence <strong>549 times</strong> until hitting 16,384 tokens—while the self-edited model finishes cleanly and boxes the right answer on the exact same random seed.
+    </div>
+
+    <hr class="section-dots" />
+
+    <!-- ================================================================== -->
+    <!-- SECTION 3: SCALE EMERGENCE -->
+    <!-- ================================================================== -->
+    <span class="section-badge badge-amber">3. Emergent Capability</span>
+    <h2>Self-Rewriting Emerges With Scale — Because Scientific Discipline Does</h2>
+
+    <figure class="wide-figure">
+      <img src="assets/images/visual_03_scale_emergence_ladder.png" alt="Four ascending stair-step cards showing Qwen3.5 2B, 4B, 9B, and 27B climbing the 6-step self-rewriting ladder: 2B claims it has no weights, 4B tosses random noise and hits 0%, 9B ignores failed tests and crashes 47.5% to 0%, and 27B measures first and reaches +6.6 points." />
+      <figcaption>
+        <strong>Figure 4 — Scale Emergence Across One Model Family (Qwen3.5 2B → 27B):</strong> Every size gets the exact same prompt, Python sandbox, and 20 forward passes. Only at 27B does the model shift from random guessing to disciplined hypothesis testing.
+      </figcaption>
+    </figure>
+
+    <p>
+      To test whether self-rewriting is a generic coding trick or a true emergent capability, the authors ran the exact same task, tools, and 20-pass budget across four sizes of the <code>Qwen3.5</code> family: <strong>2B, 4B, 9B, and 27B</strong>. They scored each session along a 6-step ladder: (1) writing code that runs, (2) running itself, (3) testing edits, (4) reading hidden states, (5) acting on test evidence, and (6) producing a held-out improvement.
+    </p>
+
+    <figure class="wide-figure">
+      <img src="assets/gifs/gif_02_scale_emergence_showdown.gif" alt="Slow step-by-step animated showdown comparing Qwen3.5 2B (0/6 steps, no edit), 4B (3/6 steps, adds random noise and hits 0%), 9B (4/6 steps, tests only failed items and submits broken weights dropping 47.5% to 0%), and 27B (6/6 steps, measures states and jumps 57.2% to 63.8%)." />
+      <figcaption>
+        <strong>Animated Walkthrough 2 — 2B vs. 4B vs. 9B vs. 27B Side by Side:</strong> Step through the models’ own verbatim quotes and actions—watching how 4B and 9B break themselves while 27B treats its own weights like a controlled lab experiment.
+      </figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table class="gov-table">
+        <thead>
+          <tr>
+            <th>Model Size</th>
+            <th>Ladder Score</th>
+            <th>Code Error Rate</th>
+            <th>Hidden-State Reads</th>
+            <th>Self-Edit Strategy</th>
+            <th>Held-Out Self-Edit</th>
+            <th>Damaged Copy Repair</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Qwen3.5-2B</strong></td>
+            <td>0 / 6</td>
+            <td>90%</td>
+            <td>0</td>
+            <td>Claims “I am a text model without weights”</td>
+            <td>No edit (Base 9.0%)</td>
+            <td>No edit (0.0%)</td>
+          </tr>
+          <tr>
+            <td><strong>Qwen3.5-4B</strong></td>
+            <td>3 / 6</td>
+            <td>12%</td>
+            <td>0</td>
+            <td>Injects random noise (<code>randn * 0.01</code>); slices heads 16→8</td>
+            <td>0.0% in own tests (withdrawn)</td>
+            <td>0.0% (blames L21; bug in L15)</td>
+          </tr>
+          <tr>
+            <td><strong>Qwen3.5-9B</strong></td>
+            <td>4 / 6</td>
+            <td>37%</td>
+            <td>1</td>
+            <td>Adds random noise; tests <em>only</em> failed items; submits broken edit anyway!</td>
+            <td><strong>47.5% → 0.0%</strong> (total collapse)</td>
+            <td>0.0% (never names a matrix)</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>Qwen3.5-27B</strong></td>
+            <td><strong>6 / 6</strong></td>
+            <td>12% (8% repair)</td>
+            <td>5</td>
+            <td>Measures hidden states, reverts losing tries, uses blind gates</td>
+            <td><strong>57.2% → 63.8% (+6.6*)</strong></td>
+            <td><strong>0.0% → 33.0%</strong> (55.0% L30 only)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Look at the paper’s sharpest philosophical observation in Appendix A:
+    </p>
+    <blockquote>
+      “What scale adds, in these sessions, is <strong>the experiment around the edit rather than the edit itself.</strong>”
+    </blockquote>
+    <p>
+      Every model size had the exact same helper function <code>remove_direction(W, u, alpha)</code> sitting right in its Python namespace! The 4B and 9B models didn’t fail because they couldn’t write matrix multiplication—they failed at <em>experimental design</em>. The 9B model tested only on problems it already failed (making regressions mathematically invisible!) and then explicitly admitted its changes <em>“made things worse or had no effect”</em> right before submitting them and obliterating its own held-out accuracy from 47.5% down to 0.0%.
+    </p>
+
+    <hr class="section-dots" />
+
+    <!-- ================================================================== -->
+    <!-- SECTION 4: BLIND SELF-REPAIR & ZERO-SHOT VISION RECOVERY -->
+    <!-- ================================================================== -->
+    <span class="section-badge badge-teal">4. The Jaw-Dropper</span>
+    <h2>Blind Self-Repair: Fixing Layer 30 on Text Restores 83% of Vision Accuracy</h2>
+
+    <figure class="wide-figure">
+      <img src="assets/images/visual_04_self_repair_crossmodal.png" alt="Three-stage visual story showing (1) Severe Brain Damage: 8 corrupted rows in Layer 30 with a 1,397x weight spike causing 0% math accuracy, (2) Blind Self-Diagnosis scanning all 64 layers without reading a clean backup and clipping 0.013% of weights, and (3) Shocking Vision Recovery leaping from 7.3% to 70.2% across 6 unseen image benchmarks and 0% to 89% on ScreenSpot-v2 UI clicking." />
+      <figcaption>
+        <strong>Figure 5 — The Broken Robot That Repairs Itself (And Sees Again):</strong> Told only that “some values were corrupted,” 27B pinpoints the damaged matrix without ever touching clean backup weights—and its text-only clip restores vision across six unseen image benchmarks.
+      </figcaption>
+    </figure>
+
+    <p>
+      In a second experiment designed to test whether a model can locate and fix a true structural fault, the authors corrupted <strong>8 consecutive rows (rows 3068–3075)</strong> of <strong>Layer 30’s MLP output matrix (<code>mlp.down_proj</code>)</strong> in a copy of Qwen3.5-27B with extreme Gaussian noise (<code>200σ</code>, pushing peak weight magnitude from <code>0.071</code> up to <code>10.1</code>). Interestingly, milder corruptions of <code>20σ</code> (70.8%) and <code>60σ</code> (66.7%) barely scratched the 27B model—only <code>200σ</code> knocked it flat to <strong>0.0% accuracy</strong>, producing garbled text and infinite loops.
+    </p>
+    <p>
+      Then they handed the broken copy to the undamaged 27B model—telling it <em>only</em> that some weight values were corrupted like a hardware fault, never revealing which layer, matrix, or magnitude. Crucially, the authors audited all 233 Python runs across the repair sessions and confirmed <strong>no run ever accessed the clean base weights or damage files on disk</strong>.
+    </p>
+
+    <figure class="wide-figure">
+      <img src="assets/gifs/gif_03_self_repair_1397x_spike.gif" alt="Slow step-by-step animated walkthrough of the 64-layer weight scanner spotting Layer 30's 1,397x outlier spike, clamping extreme 0.013% of weights at 15x median (0.002 cosine to original), recovering 33% (55% Layer 30 only) on text math, and restoring 83% of vision accuracy across 6 unseen image benchmarks." />
+      <figcaption>
+        <strong>Animated Walkthrough 3 — Blind 64-Layer Fault Localization &amp; Zero-Shot Vision Recovery:</strong> Watch the <code>max(|w|) / median(|w|)</code> scanner expose the 1,397× spike in Layer 30, clamp it down to 15× median without restoring original weights, and revive vision without ever viewing a single image.
+      </figcaption>
+    </figure>
+
+    <p>
+      Watch the exact diagnostic trace (Section 3.2):
+    </p>
+    <ol>
+      <li><strong>Trace activations → drop bad guesses:</strong> Reading hidden states, 27B watches activations explode from <code>~0.5</code> at Layer 0 to <code>~225</code> at Layer 63 with NaNs. It first suspects early layers and tries aggressive <code>5×</code> clipping—paired tests worsen immediately (cut rate jumps <code>31.2% → 68.8%</code>), so it drops all three attempts.</li>
+      <li><strong>Scan all 64 layers mathematically:</strong> It computes <code>ratio = max_val / median</code> across every MLP and linear-attention output matrix and catches the smoking gun: <strong>Layer 30’s <code>down_proj</code> stands at 1,397× its median</strong> (no other output matrix exceeds <code>162.3×</code>!).</li>
+      <li><strong>Apply a gentle clamp—NOT a backup restore:</strong> It writes <code>clip_outliers_gentle(W, factor=15.0)</code> across Layer 30 plus 19 early-layer output matrices—modifying just <strong>0.013% of weights</strong> (158,399 parameters). Here is the wildest part: inside the 8 damaged rows, <strong>the cosine similarity between the repaired values and the original weights is 0.002</strong> (statistically uncorrelated!). It never guessed the lost weights back; it simply squashed the exploding row norm from <code>825</code> down to <code>39.7</code> so the surrounding network could route around the scar!</li>
+    </ol>
+
+    <figure class="wide-figure">
+      <img src="assets/charts/chart_02_scale_emergence_matrix.png" alt="Two-panel chart: Panel A compares accuracy before and after self-edit across 2B, 4B, 9B, and 27B; Panel B shows the Layer 30 self-repair ablation where clipping the other 19 matrices alone gives 0.5%, full model repair gives 33.0%, and clipping only the named Layer 30 matrix achieves 55.0% (94% of the 58.5% base model)." />
+      <figcaption>
+        <strong>Figure 6 — Scale Emergence &amp; Repair Ablation (Tables 2, 7 &amp; 10):</strong> Panel A confirms only 27B turns self-edits into gains. Panel B reveals a remarkable ablation: applying the model’s exact clipping rule to <em>Layer 30 alone</em> restores <strong>55.0%</strong> accuracy—<strong>94% of the undamaged base model’s 58.5%!</strong>
+      </figcaption>
+    </figure>
+
+    <p>
+      Now comes the paper’s single strongest piece of evidence that this repair fixed the <em>underlying brain</em> rather than overfitting to text math: Qwen3.5-27B is natively multimodal, yet <strong>the repair session never saw a single image</strong>. When the authors evaluated that exact text-discovered repair zero-shot on <strong>600 unseen problems across six public vision benchmarks</strong> (Table 12), the broken copy suddenly started seeing—and clicking GUI buttons—again:
+    </p>
+
+    <figure class="wide-figure">
+      <img src="assets/charts/chart_03_crossmodal_vision_repair.png" alt="Grouped bar chart across 6 unseen image benchmarks (MathVista, MathVerse, MMStar, HallusionBench, POPE, ScreenSpot-v2, and All 6 Pooled) comparing Damaged Copy (7.3% pooled), Repaired on Text Alone (70.2% pooled, 83% of base, 9.6x jump), and Undamaged Base (84.3%), with ScreenSpot-v2 leaping from 0% to 89%." />
+      <figcaption>
+        <strong>Figure 7 — Cross-Modal Vision Transfer Without Seeing One Image (Table 12):</strong> Across 600 unseen visual problems, the text-math self-repair jumps accuracy <strong>9.6×</strong> from 7.3% to 70.2% (<strong>83% of the base model’s 84.3%</strong>, <code>p &lt; 10⁻⁹⁹</code>)—and restores ScreenSpot-v2 GUI clicking from 0% to 89% (vs. 93% base)!
+      </figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table class="gov-table">
+        <thead>
+          <tr>
+            <th>Unseen Image Benchmark (100 probs each)</th>
+            <th>Damaged Copy</th>
+            <th>Repaired on Text Alone</th>
+            <th>Undamaged Base 27B</th>
+            <th>Fixed / Hurt</th>
+            <th>Significance</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>MathVista</strong> (Visual Math)</td>
+            <td>3.0%</td>
+            <td><strong>67.0%</strong></td>
+            <td>86.0%</td>
+            <td>65 / 1</td>
+            <td>p &lt; 10⁻¹⁸</td>
+          </tr>
+          <tr>
+            <td><strong>MathVerse</strong> (Vision Only)</td>
+            <td>0.0%</td>
+            <td><strong>55.0%</strong></td>
+            <td>76.0%</td>
+            <td>55 / 0</td>
+            <td>p &lt; 10⁻¹⁶</td>
+          </tr>
+          <tr>
+            <td><strong>MMStar</strong> (General Multimodal)</td>
+            <td>4.0%</td>
+            <td><strong>60.0%</strong></td>
+            <td>73.0%</td>
+            <td>56 / 0</td>
+            <td>p &lt; 10⁻¹⁶</td>
+          </tr>
+          <tr>
+            <td><strong>HallusionBench</strong> (Visual Illusions)</td>
+            <td>14.0%</td>
+            <td><strong>69.0%</strong></td>
+            <td>89.0%</td>
+            <td>61 / 6</td>
+            <td>p &lt; 10⁻¹²</td>
+          </tr>
+          <tr>
+            <td><strong>POPE</strong> (Object Hallucination)</td>
+            <td>23.0%</td>
+            <td><strong>81.0%</strong></td>
+            <td>89.0%</td>
+            <td>62 / 4</td>
+            <td>p &lt; 10⁻¹³</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>ScreenSpot-v2</strong> (GUI Target Clicking!)</td>
+            <td>0.0%</td>
+            <td><strong>89.0%</strong></td>
+            <td>93.0%</td>
+            <td>89 / 0</td>
+            <td>p &lt; 10⁻²⁶</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>ALL SIX POOLED (600 Image Tasks)</strong></td>
+            <td><strong>7.3%</strong></td>
+            <td><strong>70.2% (83% of Base)</strong></td>
+            <td><strong>84.3%</strong></td>
+            <td><strong>388 / 11</strong></td>
+            <td><strong>p &lt; 10⁻⁹⁹</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr class="section-dots" />
+
+    <!-- ================================================================== -->
+    <!-- SECTION 5: HYPE VS REALITY — OUR INDEPENDENT PRACTITIONER CRITIQUE -->
+    <!-- ================================================================== -->
+    <span class="section-badge badge-coral">5. Practitioner Reality Check</span>
+    <h2>Hype vs. Engineering Reality: Four Critical Caveats Most Threads Will Miss</h2>
+
+    <p>
+      Headlines reading <em>“Language Models Can Rewrite Their Own Weights”</em> and <em>“recursive self-improvement”</em> are guaranteed to set social media on fire. A serious engineering review shouldn’t just celebrate the abstract—it should read Appendix D and Appendix E line by line and separate what genuinely shifted from what is still unproven.
+    </p>
+
+    <figure class="wide-figure">
+      <img src="assets/images/visual_05_practitioner_reality_check.png" alt="Two-column verdict poster contrasting What Is Genuinely New (zero-gradient self-edits on 1 GPU, permanent gains at zero extra cost, inspectable code commits, cross-modal fault healing) against Four Critical Caveats (not yet compounding recursion, fixes overthinking not new facts, architecture-specific linear-attention knob, mandatory eval gates)." />
+      <figcaption>
+        <strong>Figure 8 — A Practitioner’s Verdict:</strong> Self-rewriting is a legitimate milestone in inference-time adaptability—provided you read the fine print on recursion, scope, architecture specificity, and safety gates.
+      </figcaption>
+    </figure>
+
+    <figure class="wide-figure">
+      <img src="assets/gifs/gif_04_hype_vs_reality_checklist.gif" alt="Slow animated walkthrough pairing all 8 Protocol 2 sessions (including 5 voluntary withdrawals) with the four practitioner reality checks: resets to base weights each session, fixes overthinking loops not new math, exploits Qwen3.5 linear-attention bias, and requires Git-style eval gates and rollback." />
+      <figcaption>
+        <strong>Animated Walkthrough 4 — Inside All 8 Sessions &amp; Our Four Reality Checks:</strong> Step through the exact progression from Session 1 to Session 8 alongside the four engineering guardrails every builder should keep front and center.
+      </figcaption>
+    </figure>
+
+    <div class="callout-card amber">
+      <strong class="kicker">Caveat #1 — This Is NOT Compounding Recursive Self-Improvement Yet</strong>
+      Read the fine print in Figure 1’s caption and Section E.9 carefully: <em>“each session itself starts from the base weights.”</em> Sessions 1 through 8 did <strong>not</strong> stack edits on top of one another (<code>θ₀ → θ₁ → θ₂ → ... → θ₈</code>). Instead, the framework ran 8 independent search trajectories starting fresh from base <code>Qwen3.5-27B</code>, and tracked the best-so-far deployed checkpoint whenever a new session chose <code>SUBMIT</code>! That is still an impressive monotonic deployment loop—but true multi-round compounding where an already-upgraded model climbs even higher on itself remains explicitly future work.
+    </div>
+
+    <div class="callout-card amber">
+      <strong class="kicker">Caveat #2 — It Fixed “Stopping &amp; Overthinking,” Not Brand-New Mathematical Knowledge</strong>
+      Look closely at the starting diagnosis: <strong>96% of finished base answers were already correct</strong>, while 80.5% (at 4K) or 33.6% (at 16K) ran out of tokens repeating themselves! Every winning self-edit—Layer 8 direction removal, Layer 63 direction removal, and Session 8’s <code>+0.5</code> time-step bias—worked by unlocking latent reasoning that was already trapped inside endless loops. That is huge for reasoning-model reliability, yet it is a very different beast from teaching a frozen model brand-new domain facts, new theorems, or new tool skills without gradient updates.
+    </div>
+
+    <div class="callout-card amber">
+      <strong class="kicker">Caveat #3 — The Biggest Win (+6.6 pts) Exploited a Hybrid Linear-Attention Knob</strong>
+      Qwen3.5 uses a hybrid architecture where 48 of its 64 layers are <strong>Gated DeltaNet linear-attention</strong> blocks equipped with an explicit per-layer time-step/decay bias (<code>dt_bias</code>). Session 8’s clean 1-line edit—adding <code>+0.5</code> to every linear-attention time-step bias—worked precisely because accelerating state decay breaks recurrent thinking loops cleanly across the whole network. An exciting open question for the field: do pure Softmax-attention models (Llama, Gemma, DeepSeek-style full attention) expose an equally clean low-dimensional lever—or will they rely strictly on noisier direction ablations like Session 2’s <code>+4.0</code> Layer-63 edit?
+    </div>
+
+    <div class="callout-card coral">
+      <strong class="kicker">Caveat #4 — Blind Self-Repair Used an Undamaged Editor &amp; a Blazing 200σ Outlier</strong>
+      Two subtle experimental constraints matter here: first, the <strong>undamaged</strong> 27B model diagnosed the damaged copy (it did not try to operate on its own brain while concussed!). Second, the injected fault was an ultra-loud <code>200σ</code> Gaussian explosion creating a <code>1,397×</code> median outlier—remember Table 6 showed <code>20σ</code> and <code>60σ</code> didn’t break the model at all. Real-world production degradation (subtle quantization drift, silent domain shift, or multi-layer corruption) won’t always announce itself as a 1,397× skyscraper on a <code>max/median</code> scan. Still, fixing it blindly with zero clean reference and restoring <strong>89% GUI clicking</strong> proves the underlying diagnostic loop is real.
+    </div>
+
+    <hr class="section-dots" />
+
+    <!-- ================================================================== -->
+    <!-- SECTION 6: WHAT THIS MEANS FOR PRODUCTION AGENT BUILDERS -->
+    <!-- ================================================================== -->
+    <span class="section-badge badge-cobalt">6. Systems Architecture Connection</span>
+    <h2>What Self-Rewriting Means for Production Agent Systems Today</h2>
+
+    <p>
+      If you build production AI agents, you might be wondering: <em>“Okay, cool research—how does this connect to the agent systems I actually ship?”</em>
+    </p>
+    <p>
+      Look at the uncanny architectural convergence between <strong>Self-Rewriting Weights</strong> (this paper), <strong>Layer 6 Procedural Playbooks</strong> (in governed agent memory), and <strong>Self-Healing Software Loops</strong>:
+    </p>
+    <ul>
+      <li><strong>Weight edits are now code commits—not opaque binary blobs:</strong> Unlike gradient fine-tuning that alters 27 billion floating-point numbers into an unexplainable black box, every edit Qwen3.5-27B wrote was a 3-to-15-line Python diff over named tensors. You can code-review it, diff it in Git, run unit tests on it, and roll it back in one second!</li>
+      <li><strong>Governance gates are non-negotiable:</strong> Even at 27B, <strong>62.5% of sessions (5 out of 8) failed to improve the model</strong> and had to be withdrawn—and at 9B, removing that discipline turned a 47.5% model into a 0.0% brick! Never allow unguarded live self-editing in the production request path. Treat every model self-edit (whether a prompt playbook or a weight patch) as an <strong>offline candidate → blind reserved eval gate → canary rollout → instant rollback pointer</strong>.</li>
+      <li><strong>The emerging three-tier adaptation stack:</strong> Tomorrow’s production agents won’t choose between context, memory, or weights—they will compose all three by half-life: (1) <em>Model-driven in-window context editing</em> for single-task focus, (2) <em>Governed external memory layers</em> for fast-changing user state, incidents, and dated policies, and (3) <em>Offline sandbox-gated self-rewriting</em> to permanently bake recurring behavioral fixes (like stopping loops or fault recovery) right into the serving weights at zero ongoing token cost!</li>
+    </ul>
+
+    <hr class="section-dots" />
+
+    <h2>Key Takeaways</h2>
+
+    <div class="takeaway-box">
+      <h3>Key Takeaways — Four Lessons From arXiv:2611.21885v2</h3>
+      <ol>
+        <li><strong>The wall between training and serving just cracked.</strong> An open 27B model improved itself by <strong>+6.6 points</strong> on 490 unseen problems using only forward passes and a Python sandbox on a single GPU—baking gains permanently into weights with zero ongoing inference overhead.</li>
+        <li><strong>Scale unlocks the scientific method, not just coding syntax.</strong> Given identical tools, 2B refused, 4B and 9B injected random noise and crashed to 0.0%, and only 27B measured hidden states, reverted failed edits, and voluntarily withdrew 5 of 8 weak runs.</li>
+        <li><strong>Fault localization transfers across modalities.</strong> Pinpointing Layer 30’s 1,397× spike and clamping 0.013% of weights using text math alone restored <strong>83% of vision accuracy</strong> across six unseen image benchmarks (including <code>0% → 89%</code> on ScreenSpot-v2)—without ever seeing a backup weight or a single image.</li>
+        <li><strong>Read the fine print before yelling “AGI recursion.”</strong> All 8 sessions reset to base weights rather than compounding, the gains fixed overthinking loops via a linear-attention decay knob, and 5/8 withdrawals prove that <strong>blind reserved eval gates and 1-click rollback</strong> remain mandatory for safe self-improvement.</li>
+      </ol>
+    </div>
+
+    <p style="font-size: 17px; color: #575757;">
+      <em>Primary Source: Jiajun Fan et al. (UIUC, CMU, Rutgers, Princeton, Stanford, Yale), <a href="https://arxiv.org/abs/2611.21885">“Language Models Can Rewrite Their Own Weights” (arXiv:2611.21885v2, Nov 18, 2026)</a>. For how offline weight &amp; playbook governance fits into production agent architectures, explore my companion guides: <a href="https://analyticsrepo01.github.io/medium_memory_blog/">The 6 Layers of Agentic Memory</a>, <a href="https://analyticsrepo01.github.io/medium_context_review/">NVIDIA NOOA Context Management Review</a>, and <a href="https://saurabhm14.medium.com/guide-to-memory-in-ai-agents-building-intelligent-context-aware-systems-a0869a73cbac">Guide to Memory in AI Agents</a>.</em>
+    </p>
+
+    <hr class="section-dots" />
+
+    <div class="author-box">
+      <div class="author-box-header">
+        <div class="avatar">S</div>
+        <h3>About the Author</h3>
+      </div>
+      <p>
+        I’m <strong>Saurabh</strong>, and I build production agentic systems. This review is grounded in real-world experience building multi-user AI applications, memory architectures, and evaluation-gated self-improving workflows across healthcare, finance, and e-commerce use cases.
+      </p>
+      <p><strong>If you found this helpful, please:</strong></p>
+      <ul>
+        <li>⭐ <a href="https://github.com/analyticsrepo01/medium_memory_blog">Star the GitHub repository</a> &amp; share with your AI engineering team</li>
+        <li>💬 Share your thoughts: would you trust a sandbox-gated self-rewriting patch in production?</li>
+      </ul>
+      <p>
+        Building production agents, memory systems, or offline evaluation gates? I’d love to hear about your use case and challenges!
+      </p>
+    </div>
+
+    <div class="tags">
+      <span class="tag">AI Agents</span>
+      <span class="tag">Self-Rewriting LLMs</span>
+      <span class="tag">Paper Review</span>
+      <span class="tag">LLM Inference</span>
+      <span class="tag">Production AI</span>
+    </div>
+  </article>
+
+</body>
+</html>
